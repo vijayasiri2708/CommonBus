@@ -41,10 +41,20 @@ export const register = async (req, res) => {
     });
   }
 };
+
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, role } = req.body;
+
     const normalizedEmail = email.trim().toLowerCase();
+
+    // Validate selected login type
+    if (!["user", "admin"].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid login type",
+      });
+    }
 
     // Find user
     const user = await User.findOne({
@@ -58,7 +68,7 @@ export const login = async (req, res) => {
       });
     }
 
-    // Compare password
+    // Verify password
     const isMatch = await bcrypt.compare(
       password,
       user.password
@@ -71,10 +81,19 @@ export const login = async (req, res) => {
       });
     }
 
+    // Verify account role
+    if (user.role !== role) {
+      return res.status(403).json({
+        success: false,
+        message: `This account is not registered as ${role}`,
+      });
+    }
+
     // Generate JWT
     const token = jwt.sign(
       {
         id: user._id,
+        role: user.role,
       },
       "commonbus_secret_key",
       {
@@ -86,11 +105,6 @@ export const login = async (req, res) => {
       success: true,
       message: "Login Successful",
       token,
-      // user: {
-      //   id: user._id,
-      //   name: user.name,
-      //   email: user.email,
-      // },
       user: {
         _id: user._id,
         name: user.name,
@@ -101,11 +115,9 @@ export const login = async (req, res) => {
     });
 
   } catch (error) {
-
     res.status(500).json({
       success: false,
       message: error.message,
     });
-
   }
 };

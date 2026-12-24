@@ -13,13 +13,18 @@ connectDB();
 
 const app = express();
 
+
 app.use(
   cors({
-    origin: "https://common-bus.vercel.app",
+    origin: [
+      "https://common-bus.vercel.app",
+      "http://localhost:5173",
+    ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
 app.use(express.json());
 
 app.use("/api/buses", busRoutes);
